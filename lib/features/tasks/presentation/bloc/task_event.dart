@@ -108,3 +108,44 @@ enum TaskSortField {
   status,     // Sort by status (pending first)
   createdAt,  // Sort by creation date
 }
+
+/// Event triggered when user is editing form (not submitted yet)
+class UpdateFormEvent extends TaskEvent {
+  final String? title;
+  final String? description;
+  final TaskPriorityEntity? priority;
+  final DateTime? dueDate;
+
+  const UpdateFormEvent({
+    this.title,
+    this.description,
+    this.priority,
+    this.dueDate,
+  });
+
+  @override
+  List<Object?> get props => [title, description, priority, dueDate];
+}
+
+/// Event to reset the add task form
+class ResetAddTaskFormEvent extends TaskEvent {
+  const ResetAddTaskFormEvent();
+}
+
+/// Event to validate and show success banner before submission
+class ValidateAddTaskFormEvent extends TaskEvent {
+  final String title;
+  final String? description;
+  final TaskPriorityEntity priority;
+  final DateTime dueDate;
+
+  const ValidateAddTaskFormEvent({
+    required this.title,
+    this.description,
+    required this.priority,
+    required this.dueDate,
+  });
+
+  @override
+  List<Object?> get props => [title, description, priority, dueDate];
+}

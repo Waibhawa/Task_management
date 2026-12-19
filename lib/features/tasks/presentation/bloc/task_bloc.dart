@@ -35,6 +35,9 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
     on<FilterTasksByPriorityEvent>(_onFilterTasksByPriority);
     on<ClearTaskFiltersEvent>(_onClearFilters);
     on<SortTasksEvent>(_onSortTasks);
+    on<UpdateFormEvent>(_onUpdateForm);
+    on<ResetAddTaskFormEvent>(_onResetAddTaskForm);
+    on<ValidateAddTaskFormEvent>(_onValidateAddTaskForm);
   }
 
   /// Load all tasks from repository
@@ -189,5 +192,42 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
       sortField: event.sortField,
       sortAscending: event.ascending,
     ));
+  }
+
+  /// Update form fields (for real-time form state)
+  void _onUpdateForm(UpdateFormEvent event, Emitter<TaskState> emit) {
+    // This event can be used to update form fields in real-time
+    // Currently just emits state as is (form state is managed locally in widget)
+    emit(state);
+  }
+
+  /// Reset add task form to initial state
+  void _onResetAddTaskForm(
+      ResetAddTaskFormEvent event, Emitter<TaskState> emit) {
+    emit(state.copyWith(
+      formState: const AddTaskFormState(),
+    ));
+  }
+
+  /// Validate add task form and show success banner if valid
+  void _onValidateAddTaskForm(
+      ValidateAddTaskFormEvent event, Emitter<TaskState> emit) {
+    // Validate title
+    final titleError =
+        event.title.trim().isEmpty ? 'Please enter a task title.' : null;
+
+    // Validate due date
+    final dueDateError = event.dueDate.isBefore(DateTime.now())
+        ? 'Due date cannot be in the past.'
+        : null;
+
+    final formState = AddTaskFormState(
+      titleError: titleError,
+      dueDateError: dueDateError,
+      showValidationBanner: titleError == null && dueDateError == null,
+      formErrorMessage: null,
+    );
+
+    emit(state.copyWith(formState: formState));
   }
 }

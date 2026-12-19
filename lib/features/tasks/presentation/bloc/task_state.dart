@@ -2,6 +2,46 @@ import 'package:equatable/equatable.dart';
 import 'package:taskmanagement/features/tasks/domain/entities/task.dart';
 import 'package:taskmanagement/features/tasks/presentation/bloc/task_event.dart';
 
+/// Form validation state for Add/Edit Task
+class AddTaskFormState extends Equatable {
+  final String? titleError;
+  final String? dueDateError;
+  final bool showValidationBanner;
+  final String? formErrorMessage;
+
+  const AddTaskFormState({
+    this.titleError,
+    this.dueDateError,
+    this.showValidationBanner = false,
+    this.formErrorMessage,
+  });
+
+  /// Check if form is valid
+  bool get isFormValid => titleError == null && dueDateError == null;
+
+  AddTaskFormState copyWith({
+    String? titleError,
+    String? dueDateError,
+    bool? showValidationBanner,
+    String? formErrorMessage,
+  }) {
+    return AddTaskFormState(
+      titleError: titleError,
+      dueDateError: dueDateError,
+      showValidationBanner: showValidationBanner ?? this.showValidationBanner,
+      formErrorMessage: formErrorMessage,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        titleError,
+        dueDateError,
+        showValidationBanner,
+        formErrorMessage,
+      ];
+}
+
 /// Task statistics model
 class TaskStatistics extends Equatable {
   final int totalTasks;
@@ -60,6 +100,7 @@ class TaskState extends Equatable {
   final TaskSortField sortField;
   final bool sortAscending;
   final TaskStatistics statistics;
+  final AddTaskFormState formState;
 
   const TaskState({
     this.isLoading = false,
@@ -71,13 +112,16 @@ class TaskState extends Equatable {
     this.sortField = TaskSortField.createdAt,
     this.sortAscending = false,
     TaskStatistics? statistics,
-  }) : statistics = statistics ?? const TaskStatistics(
-    totalTasks: 0,
-    completedTasks: 0,
-    pendingTasks: 0,
-    highPriorityTasks: 0,
-    completionPercentage: 0.0,
-  );
+    AddTaskFormState? formState,
+  })  : statistics = statistics ??
+            const TaskStatistics(
+              totalTasks: 0,
+              completedTasks: 0,
+              pendingTasks: 0,
+              highPriorityTasks: 0,
+              completionPercentage: 0.0,
+            ),
+        formState = formState ?? const AddTaskFormState();
 
   /// Get filtered and sorted tasks based on search, filters, and sort preferences
   List<Task> get filteredTasks {
@@ -197,6 +241,7 @@ class TaskState extends Equatable {
     TaskPriorityEntity? selectedPriority,
     TaskSortField? sortField,
     bool? sortAscending,
+    AddTaskFormState? formState,
   }) {
     return TaskState(
       isLoading: isLoading ?? this.isLoading,
@@ -208,6 +253,7 @@ class TaskState extends Equatable {
       sortField: sortField ?? this.sortField,
       sortAscending: sortAscending ?? this.sortAscending,
       statistics: _calculateStatistics(),
+      formState: formState ?? this.formState,
     );
   }
 
@@ -222,5 +268,6 @@ class TaskState extends Equatable {
         sortField,
         sortAscending,
         statistics,
+        formState,
       ];
 }

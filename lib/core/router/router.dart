@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:taskmanagement/features/tasks/presentation/pages/splash_screen.dart';
 import 'package:taskmanagement/features/tasks/presentation/pages/task_list_page.dart';
+import 'package:taskmanagement/features/tasks/presentation/pages/add_task_page.dart';
 import 'package:taskmanagement/features/tasks/presentation/pages/add_edit_task_page.dart';
 import 'package:taskmanagement/features/tasks/presentation/pages/task_details_page.dart';
 
@@ -29,7 +30,7 @@ class AppRouter {
 
       case addTask:
         return _buildRoute(
-          const AddEditTaskPage(),
+          const AddTaskPage(),
           settings: settings,
         );
 
