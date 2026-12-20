@@ -15,6 +15,8 @@ class TaskCard extends StatefulWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final Function(bool) onToggleComplete;
+  final Function(bool) onDragStateChanged;
+  final VoidCallback? onTap;
 
   const TaskCard({
     Key? key,
@@ -28,6 +30,8 @@ class TaskCard extends StatefulWidget {
     required this.onEdit,
     required this.onDelete,
     required this.onToggleComplete,
+    required this.onDragStateChanged,
+    this.onTap,
   }) : super(key: key);
 
   @override
@@ -45,19 +49,51 @@ class _TaskCardState extends State<TaskCard> {
 
   @override
   Widget build(BuildContext context) {
-    return Draggable<String>(
+    // Only allow dragging for pending (non-completed) tasks
+    if (widget.isCompleted) {
+      return _buildCard();
+    }
+
+    // Wrap the entire card in LongPressDraggable, but make sure the drag handle is visible
+    return LongPressDraggable<String>(
       data: widget.taskId,
-      feedback: _buildCardPreview(),
-      childWhenDragging: _buildCardPreview(isDragging: true),
-      onDraggableCanceled: (velocity, offset) {},
-      child: GestureDetector(
-        onLongPress: !widget.isCompleted
-            ? () {
-                // Allow dragging on long press for pending tasks
-              }
-            : null,
+      onDragStarted: () {
+        widget.onDragStateChanged(true);
+      },
+      onDraggableCanceled: (velocity, offset) {
+        widget.onDragStateChanged(false);
+      },
+      feedback: Material(
+        child: Opacity(
+          opacity: 0.7,
+          child: Container(
+            width: 300,
+            padding: EdgeInsets.all(AppSpacing.lg),
+            decoration: BoxDecoration(
+              color: LightColors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(
+                color: LightColors.outlineVariant,
+                width: 1,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildHeaderRow(),
+                SizedBox(height: AppSpacing.md),
+                _buildFooterRow(),
+              ],
+            ),
+          ),
+        ),
+      ),
+      childWhenDragging: Opacity(
+        opacity: 0.4,
         child: _buildCard(),
       ),
+      child: _buildCard(),
     );
   }
 
@@ -73,17 +109,20 @@ class _TaskCardState extends State<TaskCard> {
           width: 1,
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Upper Section (Header Row)
-          _buildHeaderRow(),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Upper Section (Header Row)
+            _buildHeaderRow(),
 
-          SizedBox(height: AppSpacing.md),
+            SizedBox(height: AppSpacing.md),
 
-          // Lower Section (Footer Row)
-          _buildFooterRow(),
-        ],
+            // Lower Section (Footer Row)
+            _buildFooterRow(),
+          ],
+        ),
       ),
     );
   }
@@ -245,6 +284,7 @@ class _TaskCardState extends State<TaskCard> {
                   onExit: (_) => setState(() => _isEditHovered = false),
                   child: GestureDetector(
                     onTap: widget.onEdit,
+                    behavior: HitTestBehavior.opaque,
                     child: Container(
                       width: 32,
                       height: 32,
@@ -271,6 +311,7 @@ class _TaskCardState extends State<TaskCard> {
                   onExit: (_) => setState(() => _isDeleteHovered = false),
                   child: GestureDetector(
                     onTap: widget.onDelete,
+                    behavior: HitTestBehavior.opaque,
                     child: Container(
                       width: 32,
                       height: 32,
@@ -293,13 +334,6 @@ class _TaskCardState extends State<TaskCard> {
           ],
         ),
       ],
-    );
-  }
-
-  Widget _buildCardPreview({bool isDragging = false}) {
-    return Opacity(
-      opacity: isDragging ? 0.5 : 1.0,
-      child: _buildCard(),
     );
   }
 

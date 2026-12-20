@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:taskmanagement/core/theme/theme_bloc.dart';
 import 'package:taskmanagement/features/tasks/data/datasources/task_local_data_source.dart';
 import 'package:taskmanagement/features/tasks/data/models/task_model.dart';
 import 'package:taskmanagement/features/tasks/data/repositories/task_repository_impl.dart';
@@ -62,6 +63,11 @@ Future<void> setupServiceLocator() async {
       deleteTask: getIt<DeleteTask>(),
       toggleTaskStatus: getIt<ToggleTaskStatus>(),
     ),
+  );
+
+  // Register Theme Bloc
+  getIt.registerSingleton<ThemeBloc>(
+    ThemeBloc(),
   );
 }
 

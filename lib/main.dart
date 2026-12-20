@@ -4,6 +4,8 @@ import 'package:taskmanagement/core/router/router.dart';
 import 'package:taskmanagement/core/constants/color_constants.dart';
 import 'package:taskmanagement/core/constants/text_constants.dart';
 import 'package:taskmanagement/core/di/service_locator.dart';
+import 'package:taskmanagement/core/theme/theme_bloc.dart';
+import 'package:taskmanagement/core/theme/theme_state.dart';
 import 'package:taskmanagement/features/tasks/presentation/bloc/task_bloc.dart';
 import 'package:taskmanagement/features/tasks/presentation/bloc/task_event.dart';
 
@@ -21,37 +23,73 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<TaskBloc>(
-      create: (context) => getIt<TaskBloc>()..add(const LoadTasks()),
-      child: MaterialApp(
-        title: TextStrings.appName,
-        debugShowCheckedModeBanner: false,
-
-        // Light Theme
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: LightColors.primary,
-            brightness: Brightness.light,
-          ),
-          fontFamily: 'Instrument Sans',
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<TaskBloc>(
+          create: (context) => getIt<TaskBloc>()..add(const LoadTasks()),
         ),
-
-        // Dark Theme
-        darkTheme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: DarkColors.primary,
-            brightness: Brightness.dark,
-          ),
-          fontFamily: 'Instrument Sans',
+        BlocProvider<ThemeBloc>(
+          create: (context) => getIt<ThemeBloc>(),
         ),
+      ],
+      child: BlocBuilder<ThemeBloc, ThemeState>(
+        builder: (context, themeState) {
+          return MaterialApp(
+            title: TextStrings.appName,
+            debugShowCheckedModeBanner: false,
 
-        themeMode: ThemeMode.light,
+            // Light Theme - Use custom LightColors
+            theme: ThemeData(
+              useMaterial3: true,
+              brightness: Brightness.light,
+              scaffoldBackgroundColor: LightColors.background,
+              colorScheme: ColorScheme.light(
+                surface: LightColors.surface,
+                surfaceContainer: LightColors.surfaceContainer,
+                surfaceContainerLowest: LightColors.surfaceContainerLowest,
+                onSurface: LightColors.onSurface,
+                onSurfaceVariant: LightColors.onSurfaceVariant,
+                outlineVariant: LightColors.outlineVariant,
+                primary: LightColors.primary,
+                onPrimary: LightColors.onPrimary,
+                secondary: LightColors.secondary,
+                onSecondary: LightColors.onSecondary,
+                error: LightColors.error,
+                onError: LightColors.onError,
+              ),
+              fontFamily: 'Instrument Sans',
+            ),
 
-        // Navigation
-        onGenerateRoute: AppRouter.generateRoute,
-        initialRoute: AppRouter.splash,
+            // Dark Theme - Use custom DarkColors
+            darkTheme: ThemeData(
+              useMaterial3: true,
+              brightness: Brightness.dark,
+              scaffoldBackgroundColor: DarkColors.background,
+              colorScheme: ColorScheme.dark(
+                surface: DarkColors.surface,
+                surfaceContainer: DarkColors.surfaceContainer,
+                surfaceContainerLowest: DarkColors.surfaceContainerLowest,
+                onSurface: DarkColors.onSurface,
+                onSurfaceVariant: DarkColors.onSurfaceVariant,
+                outlineVariant: DarkColors.outlineVariant,
+                primary: DarkColors.primary,
+                onPrimary: DarkColors.onPrimary,
+                secondary: DarkColors.secondary,
+                onSecondary: DarkColors.onSecondary,
+                error: DarkColors.error,
+                onError: DarkColors.onError,
+              ),
+              fontFamily: 'Instrument Sans',
+            ),
+
+            // Use dynamic theme mode from ThemeBloc
+            themeMode: themeState.themeMode,
+
+            // Navigation
+            onGenerateRoute: AppRouter.generateRoute,
+            initialRoute: AppRouter.splash,
+          );
+        },
       ),
     );
   }

@@ -1,85 +1,114 @@
 import 'package:flutter/material.dart';
 import 'package:taskmanagement/core/constants/color_constants.dart';
-import 'package:taskmanagement/core/constants/text_constants.dart';
-import 'package:taskmanagement/core/constants/app_constants.dart';
-import 'package:taskmanagement/features/tasks/presentation/widgets/task_status_filter.dart';
+import 'package:taskmanagement/features/tasks/domain/entities/task.dart';
 
 class TaskStatusBadge extends StatelessWidget {
-  final TaskStatus status;
-  final bool compact;
+  final TaskStatusEntity status;
+  final bool isOverdue;
 
   const TaskStatusBadge({
     Key? key,
     required this.status,
-    this.compact = false,
+    this.isOverdue = false,
   }) : super(key: key);
-
-  String _getStatusLabel() {
-    switch (status) {
-      case TaskStatus.pending:
-        return TextStrings.filterPending;
-      case TaskStatus.completed:
-        return TextStrings.filterCompleted;
-      case TaskStatus.all:
-        return 'All';
-    }
-  }
-
-  Color _getStatusColor() {
-    switch (status) {
-      case TaskStatus.pending:
-        return TaskStatusColors.pending;
-      case TaskStatus.completed:
-        return TaskStatusColors.completed;
-      case TaskStatus.all:
-        return LightColors.onSurfaceVariant;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
-    final label = _getStatusLabel();
-    final color = _getStatusColor();
-
-    if (compact) {
-      return Container(
-        width: 24,
-        height: 24,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: color.withValues(alpha: 0.1),
-        ),
-        child: Center(
-          child: Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: color,
-            ),
-          ),
-        ),
-      );
+    if (isOverdue && status == TaskStatusEntity.pending) {
+      return _buildOverdueBadge();
     }
 
+    return status == TaskStatusEntity.pending
+        ? _buildPendingBadge()
+        : _buildCompletedBadge();
+  }
+
+  Widget _buildPendingBadge() {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(
-          color: color.withValues(alpha: 0.3),
-          width: 1,
-        ),
+        color: const Color(0xFFE2DFFF),
+        borderRadius: BorderRadius.circular(9999),
       ),
-      child: Text(
-        label,
-        style: AppTextStyles.labelSmall.copyWith(
-          color: color,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.pending_actions,
+            size: 16,
+            color: Color(0xFF0F0069),
+          ),
+          const SizedBox(width: 4),
+          const Text(
+            'Pending',
+            style: TextStyle(
+              fontFamily: 'Instrument Sans',
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF0F0069),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompletedBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFCCFBF1),
+        borderRadius: BorderRadius.circular(9999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.check_circle,
+            size: 16,
+            color: Color(0xFF134E4A),
+          ),
+          const SizedBox(width: 4),
+          const Text(
+            'Completed',
+            style: TextStyle(
+              fontFamily: 'Instrument Sans',
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF134E4A),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOverdueBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFDAD6),
+        borderRadius: BorderRadius.circular(9999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.schedule,
+            size: 16,
+            color: Color(0xFF93000A),
+          ),
+          const SizedBox(width: 4),
+          const Text(
+            'Overdue',
+            style: TextStyle(
+              fontFamily: 'Instrument Sans',
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF93000A),
+            ),
+          ),
+        ],
       ),
     );
   }

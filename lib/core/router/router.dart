@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:taskmanagement/features/tasks/presentation/pages/splash_screen.dart';
 import 'package:taskmanagement/features/tasks/presentation/pages/task_list_page.dart';
 import 'package:taskmanagement/features/tasks/presentation/pages/add_task_page.dart';
-import 'package:taskmanagement/features/tasks/presentation/pages/add_edit_task_page.dart';
-import 'package:taskmanagement/features/tasks/presentation/pages/task_details_page.dart';
+import 'package:taskmanagement/features/tasks/presentation/pages/edit_task_page.dart';
+import 'package:taskmanagement/features/tasks/presentation/pages/task_detail_page.dart';
+import 'package:taskmanagement/features/tasks/presentation/pages/stats_page.dart';
 
 /// App Router - Centralized navigation management
 class AppRouter {
@@ -12,6 +13,7 @@ class AppRouter {
   static const String addTask = '/add_task';
   static const String editTask = '/edit_task';
   static const String taskDetails = '/task_details';
+  static const String stats = '/stats';
 
   /// Generate routes for navigation
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -36,13 +38,19 @@ class AppRouter {
 
       case editTask:
         return _buildRoute(
-          AddEditTaskPage(taskId: settings.arguments as String?),
+          EditTaskPage(taskId: settings.arguments as String),
           settings: settings,
         );
 
       case taskDetails:
         return _buildRoute(
-          TaskDetailsPage(taskId: settings.arguments as String),
+          TaskDetailPage(taskId: settings.arguments as String),
+          settings: settings,
+        );
+
+      case stats:
+        return _buildRoute(
+          const StatsPage(),
           settings: settings,
         );
 
@@ -135,6 +143,11 @@ class AppRouter {
       taskDetails,
       arguments: taskId,
     );
+  }
+
+  /// Navigate to stats
+  static Future<dynamic> navigateToStats(BuildContext context) {
+    return Navigator.of(context).pushNamed(stats);
   }
 
   /// Go back to previous page

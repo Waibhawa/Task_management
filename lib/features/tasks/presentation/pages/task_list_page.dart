@@ -4,16 +4,19 @@ import 'package:taskmanagement/core/constants/color_constants.dart';
 import 'package:taskmanagement/core/constants/text_constants.dart';
 import 'package:taskmanagement/core/constants/app_constants.dart';
 import 'package:taskmanagement/core/router/router.dart';
+import 'package:taskmanagement/core/theme/theme_bloc.dart';
+import 'package:taskmanagement/core/theme/theme_event.dart';
+import 'package:taskmanagement/core/theme/theme_state.dart';
 import 'package:taskmanagement/core/widgets/custom_nav_bar.dart';
 import 'package:taskmanagement/features/tasks/domain/entities/task.dart';
 import 'package:taskmanagement/features/tasks/presentation/bloc/task_bloc.dart';
 import 'package:taskmanagement/features/tasks/presentation/bloc/task_event.dart';
 import 'package:taskmanagement/features/tasks/presentation/bloc/task_state.dart';
 import 'package:taskmanagement/features/tasks/presentation/widgets/task_card.dart';
-import 'package:taskmanagement/features/tasks/presentation/widgets/task_search_bar.dart';
-import 'package:taskmanagement/features/tasks/presentation/widgets/task_status_filter.dart';
 import 'package:taskmanagement/features/tasks/presentation/widgets/task_priority_filter.dart';
-import 'package:taskmanagement/features/tasks/presentation/widgets/task_drag_drop_zone.dart';
+import 'package:taskmanagement/features/tasks/presentation/widgets/delete_confirmation_dialog.dart';
+import 'package:taskmanagement/features/tasks/presentation/widgets/task_shimmer_loader.dart';
+import 'package:taskmanagement/features/tasks/presentation/widgets/task_list_widgets.dart';
 
 enum TaskStatus { all, pending, completed }
 
@@ -30,6 +33,7 @@ class _TaskListPageState extends State<TaskListPage> {
   TaskStatus _selectedStatus = TaskStatus.all;
   TaskPriority _selectedPriority = TaskPriority.all;
   String _sortBy = TextStrings.sortByDueDate;
+  bool _isDragging = false; // Track if any card is being dragged
 
   @override
   void initState() {
@@ -44,11 +48,9 @@ class _TaskListPageState extends State<TaskListPage> {
     });
 
     if (tab == NavBarTab.tasks) {
-      // Scroll to top of task list
-      // TODO: Implement scroll to top when task list is added
+      // Already on tasks
     } else if (tab == NavBarTab.stats) {
-      // Show stats modal
-      // TODO: Show stats modal when implemented
+      AppRouter.navigateToStats(context);
     }
   }
 
@@ -74,6 +76,30 @@ class _TaskListPageState extends State<TaskListPage> {
           ? TextStrings.sortByPriority
           : TextStrings.sortByDueDate;
     });
+
+    // Emit sort event to Bloc based on the selected sort option
+    if (_sortBy == TextStrings.sortByDueDate) {
+      context.read<TaskBloc>().add(
+        const SortTasksEvent(TaskSortField.dueDate, ascending: false),
+      );
+    } else {
+      context.read<TaskBloc>().add(
+        const SortTasksEvent(TaskSortField.priority, ascending: false),
+      );
+    }
+  }
+
+  void _toggleDarkMode() {
+    // Emit toggle event to ThemeBloc
+    context.read<ThemeBloc>().add(const ToggleDarkModeEvent());
+  }
+
+  Future<void> _onRefresh() async {
+    // Reload tasks from Bloc
+    context.read<TaskBloc>().add(const LoadTasks());
+    
+    // Wait a bit for the tasks to load
+    await Future.delayed(const Duration(milliseconds: 500));
   }
 
   void _onTaskDropped(String taskId) {
@@ -82,27 +108,38 @@ class _TaskListPageState extends State<TaskListPage> {
   }
 
   void _onDeleteTask(String taskId) {
-    context.read<TaskBloc>().add(DeleteTaskEvent(taskId));
+    // Find the task to show in dialog
+    final task = context.read<TaskBloc>().state.tasks.firstWhere(
+          (t) => t.id == taskId,
+          orElse: () => null as dynamic,
+        ) as Task?;
+
+    if (task == null) return;
+
+    // Show delete confirmation dialog
+    showDeleteConfirmationDialog(
+      context,
+      task: task,
+      onConfirm: () {
+        context.read<TaskBloc>().add(DeleteTaskEvent(taskId));
+      },
+    );
   }
 
   void _onEditTask(String taskId) {
     AppRouter.navigateToEditTask(context, taskId);
   }
 
-  String _getFormattedDate() {
-    final now = DateTime.now();
-    final day = now.day.toString().padLeft(2, '0');
-    final months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-    final monthStr = months[now.month - 1];
-    return '${monthStr.substring(0, 3)} $day';
+  void _navigateToTaskDetail(String taskId) {
+    AppRouter.navigateToTaskDetails(context, taskId);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: LightColors.background,
+      backgroundColor: AppColors.getBackgroundColor(context),
       appBar: AppBar(
-        backgroundColor: LightColors.background,
+        backgroundColor: AppColors.getBackgroundColor(context),
         elevation: 0,
         toolbarHeight: 0,
       ),
@@ -121,135 +158,58 @@ class _TaskListPageState extends State<TaskListPage> {
               );
             }
           },
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                // Top App Header Section
-                _buildTopHeader(),
+          child: Column(
+            children: [
+              // ===== FIXED HEADER SECTION (NOT SCROLLABLE) =====
+              // 1. Top App Header Section
+              BlocBuilder<ThemeBloc, ThemeState>(
+                builder: (context, themeState) {
+                  return PageHeader(
+                    title: TextStrings.myTasks,
+                    sortBy: _sortBy,
+                    isDarkMode: themeState.isDarkMode,
+                    onSortTap: _toggleSort,
+                    onThemeToggleTap: _toggleDarkMode,
+                  );
+                },
+              ),
 
-                SizedBox(height: AppSpacing.lg),
+              // 2. Task Statistics Strip
+              const SizedBox(height: 16),
+              _buildStatisticsStrip(context),
 
-                // Task Statistics Strip (from Bloc state)
-                _buildStatisticsStrip(),
-
-                SizedBox(height: AppSpacing.lg),
-
-                // Search Bar
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                  child: TaskSearchBar(
-                    onSearchChanged: _onSearchChanged,
-                    initialValue: _searchQuery,
-                  ),
-                ),
-
-                SizedBox(height: AppSpacing.md),
-
-                // Status Filter Pills
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              // ===== SCROLLABLE CONTENT AREA (CARDS DRAGGABLE) =====
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _onRefresh,
+                  color: LightColors.primary,
+                  backgroundColor: LightColors.surfaceContainerLowest,
                   child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: Column(
                       children: [
-                        _buildStatusFilterButton(
-                          label: 'All',
-                          isActive: _selectedStatus == TaskStatus.all,
-                          onTap: () {
-                            setState(() => _selectedStatus = TaskStatus.all);
-                            _onStatusSelected(null);
-                          },
-                        ),
-                        SizedBox(width: AppSpacing.md),
-                        _buildStatusFilterButton(
-                          label: 'Pending',
-                          isActive: _selectedStatus == TaskStatus.pending,
-                          onTap: () {
-                            setState(() => _selectedStatus = TaskStatus.pending);
-                            _onStatusSelected(TaskStatusEntity.pending);
-                          },
-                        ),
-                        SizedBox(width: AppSpacing.md),
-                        _buildStatusFilterButton(
-                          label: 'Completed',
-                          isActive: _selectedStatus == TaskStatus.completed,
-                          onTap: () {
-                            setState(() => _selectedStatus = TaskStatus.completed);
-                            _onStatusSelected(TaskStatusEntity.completed);
-                          },
-                        ),
+                        // 3. Search & Filters Section (now scrollable)
+                        const SizedBox(height: 16),
+                        TaskSearchBar(onChanged: _onSearchChanged),
+
+                        const SizedBox(height: 12),
+                        _buildStatusFilterRow(context),
+
+                        const SizedBox(height: 12),
+                        _buildPriorityFilterRow(context),
+
+                        const SizedBox(height: 32),
+
+                        // Task List (displays from Bloc state)
+                        _buildTaskList(),
+
+                        SizedBox(height: AppSpacing.xl),
                       ],
                     ),
                   ),
                 ),
-
-                SizedBox(height: AppSpacing.md),
-
-                // Priority Filter Pills
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _buildPriorityFilterButton(
-                          label: 'All',
-                          isActive: _selectedPriority == TaskPriority.all,
-                          onTap: () {
-                            setState(() => _selectedPriority = TaskPriority.all);
-                            _onPrioritySelected(null);
-                          },
-                        ),
-                        SizedBox(width: AppSpacing.md),
-                        _buildPriorityFilterButton(
-                          label: 'Low',
-                          isActive: _selectedPriority == TaskPriority.low,
-                          onTap: () {
-                            setState(() => _selectedPriority = TaskPriority.low);
-                            _onPrioritySelected(TaskPriorityEntity.low);
-                          },
-                        ),
-                        SizedBox(width: AppSpacing.md),
-                        _buildPriorityFilterButton(
-                          label: 'Medium',
-                          isActive: _selectedPriority == TaskPriority.medium,
-                          onTap: () {
-                            setState(() => _selectedPriority = TaskPriority.medium);
-                            _onPrioritySelected(TaskPriorityEntity.medium);
-                          },
-                        ),
-                        SizedBox(width: AppSpacing.md),
-                        _buildPriorityFilterButton(
-                          label: 'High',
-                          isActive: _selectedPriority == TaskPriority.high,
-                          onTap: () {
-                            setState(() => _selectedPriority = TaskPriority.high);
-                            _onPrioritySelected(TaskPriorityEntity.high);
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                SizedBox(height: AppSpacing.xl),
-
-                // Drag & Drop Zone for Completing Tasks
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                  child: TaskDragDropZone(
-                    onTaskDropped: _onTaskDropped,
-                  ),
-                ),
-
-                SizedBox(height: AppSpacing.xl),
-
-                // Task List (displays from Bloc state)
-                _buildTaskList(),
-
-                SizedBox(height: AppSpacing.xl),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -264,17 +224,170 @@ class _TaskListPageState extends State<TaskListPage> {
     );
   }
 
+  /// Build Task Statistics Strip (3 columns: Total, Pending, Completed)
+  /// Uses StatCard and CompletedStatCard widgets
+  Widget _buildStatisticsStrip(BuildContext context) {
+    return BlocBuilder<TaskBloc, TaskState>(
+      builder: (context, state) {
+        final stats = state.statistics;
+        final completedColor = AppColors.getPrimaryColor(context);
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              StatCard(
+                label: TextStrings.total,
+                value: stats.totalTasks.toString(),
+                valueColor: AppColors.getOnBackgroundColor(context),
+              ),
+              const SizedBox(width: 12),
+              StatCard(
+                label: TextStrings.pending,
+                value: stats.pendingTasks.toString(),
+                valueColor: AppColors.getOnBackgroundColor(context),
+              ),
+              const SizedBox(width: 12),
+              CompletedStatCard(
+                label: 'Completed',
+                value: stats.completedTasks.toString(),
+                valueColor: completedColor,
+                isDragging: _isDragging,
+                onTaskDropped: _onTaskDropped,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// Build Status Filter Row with StatusFilterPill widgets
+  Widget _buildStatusFilterRow(BuildContext context) {
+    final labelColor = AppColors.getLabelColor(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            Text(
+              'Status:',
+              style: TextStyle(
+                fontFamily: 'Instrument Sans',
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: labelColor,
+              ),
+            ),
+            const SizedBox(width: 12),
+            StatusFilterPill(
+              label: 'All',
+              isActive: _selectedStatus == TaskStatus.all,
+              onTap: () {
+                setState(() => _selectedStatus = TaskStatus.all);
+                _onStatusSelected(null);
+              },
+            ),
+            const SizedBox(width: 8),
+            StatusFilterPill(
+              label: 'Pending',
+              isActive: _selectedStatus == TaskStatus.pending,
+              onTap: () {
+                setState(() => _selectedStatus = TaskStatus.pending);
+                _onStatusSelected(TaskStatusEntity.pending);
+              },
+            ),
+            const SizedBox(width: 8),
+            StatusFilterPill(
+              label: 'Completed',
+              isActive: _selectedStatus == TaskStatus.completed,
+              onTap: () {
+                setState(() => _selectedStatus = TaskStatus.completed);
+                _onStatusSelected(TaskStatusEntity.completed);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Build Priority Filter Row with PriorityFilterPill widgets
+  Widget _buildPriorityFilterRow(BuildContext context) {
+    final labelColor = AppColors.getLabelColor(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            Text(
+              TextStrings.filterPriorityLabel,
+              style: TextStyle(
+                fontFamily: 'Instrument Sans',
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: labelColor,
+              ),
+            ),
+            const SizedBox(width: 12),
+            PriorityFilterPill(
+              label: 'All',
+              isActive: _selectedPriority == TaskPriority.all,
+              onTap: () {
+                setState(() => _selectedPriority = TaskPriority.all);
+                _onPrioritySelected(null);
+              },
+            ),
+            const SizedBox(width: 8),
+            PriorityFilterPill(
+              label: 'High',
+              isActive: _selectedPriority == TaskPriority.high,
+              customColor: const Color(0xFFBA1A1A),
+              onTap: () {
+                setState(() => _selectedPriority = TaskPriority.high);
+                _onPrioritySelected(TaskPriorityEntity.high);
+              },
+            ),
+            const SizedBox(width: 8),
+            PriorityFilterPill(
+              label: 'Medium',
+              isActive: _selectedPriority == TaskPriority.medium,
+              customColor: const Color(0xFFB45309),
+              onTap: () {
+                setState(() => _selectedPriority = TaskPriority.medium);
+                _onPrioritySelected(TaskPriorityEntity.medium);
+              },
+            ),
+            const SizedBox(width: 8),
+            PriorityFilterPill(
+              label: 'Low',
+              isActive: _selectedPriority == TaskPriority.low,
+              customColor: const Color(0xFF0D9488),
+              onTap: () {
+                setState(() => _selectedPriority = TaskPriority.low);
+                _onPrioritySelected(TaskPriorityEntity.low);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Build task list from Bloc state
   Widget _buildTaskList() {
     return BlocBuilder<TaskBloc, TaskState>(
       builder: (context, state) {
-        // Show loading indicator
+        // Show shimmer loading effect while loading
         if (state.isLoading) {
           return Padding(
-            padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
-            child: const CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation(LightColors.primary),
-            ),
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: TaskShimmerLoader(itemCount: 3),
           );
         }
 
@@ -336,230 +449,16 @@ class _TaskListPageState extends State<TaskListPage> {
                   onEdit: () => _onEditTask(task.id),
                   onDelete: () => _onDeleteTask(task.id),
                   onToggleComplete: (_) => _onTaskDropped(task.id),
+                  onDragStateChanged: (isDragging) {
+                    setState(() => _isDragging = isDragging);
+                  },
+                  onTap: () => _navigateToTaskDetail(task.id),
                 ),
               );
             },
           ),
         );
       },
-    );
-  }
-
-  /// Build statistics strip from Bloc state
-  Widget _buildStatisticsStrip() {
-    return BlocBuilder<TaskBloc, TaskState>(
-      builder: (context, state) {
-        final stats = state.statistics;
-        return Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildStatItem(
-                label: 'Total',
-                value: stats.totalTasks.toString(),
-                color: LightColors.primary,
-              ),
-              _buildStatItem(
-                label: 'Done',
-                value: stats.completedTasks.toString(),
-                color: LightColors.success,
-              ),
-              _buildStatItem(
-                label: 'Pending',
-                value: stats.pendingTasks.toString(),
-                color: LightColors.warning,
-              ),
-              _buildStatItem(
-                label: 'Urgent',
-                value: stats.highPriorityTasks.toString(),
-                color: LightColors.error,
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  /// Build individual stat item
-  Widget _buildStatItem({
-    required String label,
-    required String value,
-    required Color color,
-  }) {
-    return Expanded(
-      child: Container(
-        padding: EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(
-          color: LightColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(
-            color: LightColors.outlineVariant,
-            width: 1,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(
-              value,
-              style: AppTextStyles.headlineMedium.copyWith(
-                color: color,
-              ),
-            ),
-            SizedBox(height: AppSpacing.xs),
-            Text(
-              label,
-              style: AppTextStyles.labelSmall.copyWith(
-                color: LightColors.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Build status filter button
-  Widget _buildStatusFilterButton({
-    required String label,
-    required bool isActive,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.xs,
-        ),
-        decoration: BoxDecoration(
-          color: isActive ? LightColors.primaryContainer : LightColors.surfaceContainerLow,
-          border: Border.all(
-            color: isActive ? LightColors.primary : LightColors.outlineVariant,
-            width: 1,
-          ),
-          borderRadius: BorderRadius.circular(AppRadius.full),
-        ),
-        child: Text(
-          label,
-          style: AppTextStyles.labelMedium.copyWith(
-            color: isActive ? LightColors.onPrimaryContainer : LightColors.onSurfaceVariant,
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Build priority filter button
-  Widget _buildPriorityFilterButton({
-    required String label,
-    required bool isActive,
-    required VoidCallback onTap,
-  }) {
-    Color getColor() {
-      if (label == 'Low') return PriorityColors.low;
-      if (label == 'Medium') return PriorityColors.medium;
-      if (label == 'High') return PriorityColors.high;
-      return LightColors.primary;
-    }
-
-    final color = getColor();
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.xs,
-        ),
-        decoration: BoxDecoration(
-          color: isActive ? color.withValues(alpha: 0.2) : LightColors.surfaceContainerLow,
-          border: Border.all(
-            color: isActive ? color : LightColors.outlineVariant,
-            width: 1,
-          ),
-          borderRadius: BorderRadius.circular(AppRadius.full),
-        ),
-        child: Text(
-          label,
-          style: AppTextStyles.labelMedium.copyWith(
-            color: isActive ? color : LightColors.onSurfaceVariant,
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Build Top Header with Date, Title, Sort, and Dark Mode
-  Widget _buildTopHeader() {
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.xl,
-        AppSpacing.lg,
-        AppSpacing.md,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // Left Column - Date & Title
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _getFormattedDate(),
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: LightColors.onSurfaceVariant,
-                ),
-              ),
-              SizedBox(height: AppSpacing.xs),
-              Text(
-                TextStrings.myTasks,
-                style: AppTextStyles.headlineLarge.copyWith(
-                  color: LightColors.onBackground,
-                ),
-              ),
-            ],
-          ),
-
-          // Right Column - Sort Chip
-          GestureDetector(
-            onTap: _toggleSort,
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.xs,
-              ),
-              decoration: BoxDecoration(
-                color: LightColors.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(AppRadius.full),
-                border: Border.all(
-                  color: LightColors.outlineVariant,
-                  width: 1,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.swap_vert,
-                    size: 16,
-                    color: LightColors.primary,
-                  ),
-                  SizedBox(width: AppSpacing.xs),
-                  Text(
-                    _sortBy,
-                    style: AppTextStyles.labelMedium.copyWith(
-                      color: LightColors.onBackground,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 

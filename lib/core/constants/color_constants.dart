@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Light Mode Colors
 class LightColors {
   // Primary (Indigo)
   static const Color primary = Color(0xFF4F46E5);
@@ -160,4 +159,40 @@ class TaskStatusColors {
   // Overdue tasks use error colors
   static const Color overdue = Color(0xFFBA1A1A); // LightColors.error
   static const Color overdueDark = Color(0xFFFFB4AB); // DarkColors.error
+}
+
+/// Theme-Aware Color Helper - Use this in pages
+/// No need to check isDarkMode manually!
+class AppColors {
+  static Color getBackgroundColor(BuildContext context) {
+    return Theme.of(context).colorScheme.surface;
+  }
+
+  static Color getOnBackgroundColor(BuildContext context) {
+    return Theme.of(context).colorScheme.onSurface;
+  }
+
+  static Color getCardColor(BuildContext context) {
+    return Theme.of(context).colorScheme.surfaceContainer;
+  }
+
+  static Color getBorderColor(BuildContext context) {
+    return Theme.of(context).colorScheme.outlineVariant;
+  }
+
+  static Color getLabelColor(BuildContext context) {
+    return Theme.of(context).colorScheme.onSurfaceVariant;
+  }
+
+  static Color getPrimaryColor(BuildContext context) {
+    return Theme.of(context).colorScheme.primary;
+  }
+
+  static Color getSecondaryColor(BuildContext context) {
+    return Theme.of(context).colorScheme.secondary;
+  }
+
+  static Color getErrorColor(BuildContext context) {
+    return Theme.of(context).colorScheme.error;
+  }
 }

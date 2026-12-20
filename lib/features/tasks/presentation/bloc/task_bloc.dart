@@ -92,7 +92,7 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
   }
 
   /// Update an existing task
-  /// After successful update, reload all tasks
+  /// After successful update, replace in list immediately
   Future<void> _onUpdateTask(
       UpdateTaskEvent event, Emitter<TaskState> emit) async {
     try {
@@ -103,8 +103,16 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
           emit(state.copyWith(errorMessage: failure.message));
         },
         (_) {
-          // Reload tasks to reflect changes
-          add(const LoadTasks());
+          // Replace the task in the list immediately
+          final updatedTasks = state.tasks.map((task) {
+            if (task.id == event.task.id) {
+              return event.task; // Use the event task (already updated)
+            }
+            return task;
+          }).toList();
+          
+          // Emit new state with updated tasks (statistics will be recalculated)
+          emit(state.copyWith(tasks: updatedTasks, errorMessage: null));
         },
       );
     } catch (e) {
@@ -113,7 +121,7 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
   }
 
   /// Delete a task
-  /// After successful deletion, reload all tasks
+  /// After successful deletion, remove from list immediately
   Future<void> _onDeleteTask(
       DeleteTaskEvent event, Emitter<TaskState> emit) async {
     try {
@@ -124,8 +132,13 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
           emit(state.copyWith(errorMessage: failure.message));
         },
         (_) {
-          // Reload tasks to reflect changes
-          add(const LoadTasks());
+          // Remove the task from the list immediately
+          final updatedTasks = state.tasks
+              .where((task) => task.id != event.taskId)
+              .toList();
+          
+          // Emit new state with updated tasks (statistics will be recalculated)
+          emit(state.copyWith(tasks: updatedTasks, errorMessage: null));
         },
       );
     } catch (e) {
@@ -144,9 +157,17 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
         (failure) {
           emit(state.copyWith(errorMessage: failure.message));
         },
-        (_) {
-          // Reload tasks to reflect changes
-          add(const LoadTasks());
+        (updatedTask) {
+          // Update the task in the current list immediately
+          final updatedTasks = state.tasks.map((task) {
+            if (task.id == event.taskId) {
+              return updatedTask;
+            }
+            return task;
+          }).toList();
+          
+          // Emit new state with updated tasks (statistics will be recalculated)
+          emit(state.copyWith(tasks: updatedTasks, errorMessage: null));
         },
       );
     } catch (e) {

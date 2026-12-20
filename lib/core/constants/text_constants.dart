@@ -177,6 +177,26 @@ class TextStrings {
   static const String taskCreatedDate = 'Created';
   static const String noTasks = 'No tasks yet';
   static const String noTasksDescription = 'Create a new task to get started';
+  static const String taskDetailsPage = 'Task Details';
+  static const String markAsCompleted = 'Mark as completed';
+  static const String markAsPending = 'Mark as pending';
+  static const String deleteTask = 'Delete task';
+  static const String deleteTaskTitle = 'Are you sure you want to delete?';
+  static const String deleteTaskSubtitle = 'This task will be permanently removed and cannot be undone.';
+  static const String deleteTaskMessage = 'Remove "{taskTitle}" permanently? This action cannot be undone.';
+  static const String taskNumber = 'TASK';
+  static const String dueDate = 'Due date';
+  static const String highPriority = 'High Priority';
+  static const String editTaskPage = 'Edit Task';
+  static const String saveChanges = 'Save changes';
+  static const String cancelChanges = 'Cancel';
+  static const String changesSaved = 'Changes saved!';
+  static const String taskTitleLabel = 'Task title';
+  static const String descriptionLabel = 'Description';
+  static const String priorityLabel = 'Priority';
+  static const String statusLabel = 'Status';
+  static const String taskTitleError = 'Task title cannot be empty.';
+  static const String dueDateError = 'Due date is required.';
 
   // Priority Levels
   static const String priorityLow = 'Low';

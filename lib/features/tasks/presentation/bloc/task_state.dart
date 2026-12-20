@@ -243,16 +243,17 @@ class TaskState extends Equatable {
     bool? sortAscending,
     AddTaskFormState? formState,
   }) {
+    final newTasks = tasks ?? this.tasks;
     return TaskState(
       isLoading: isLoading ?? this.isLoading,
-      tasks: tasks ?? this.tasks,
+      tasks: newTasks,
       errorMessage: errorMessage,
       searchQuery: searchQuery ?? this.searchQuery,
       selectedStatus: selectedStatus,
       selectedPriority: selectedPriority,
       sortField: sortField ?? this.sortField,
       sortAscending: sortAscending ?? this.sortAscending,
-      statistics: _calculateStatistics(),
+      statistics: TaskStatistics.calculate(newTasks),
       formState: formState ?? this.formState,
     );
   }
