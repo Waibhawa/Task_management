@@ -176,12 +176,55 @@ class _TaskCardState extends State<TaskCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                widget.title,
-                style: AppTextStyles.titleMedium.copyWith(
-                  color: widget.isCompleted ? LightColors.onSurfaceVariant : LightColors.onBackground,
-                  decoration: widget.isCompleted ? TextDecoration.lineThrough : null,
-                ),
+              // Title Row with Overdue Badge
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.title,
+                      style: AppTextStyles.titleMedium.copyWith(
+                        color: widget.isCompleted ? LightColors.onSurfaceVariant : LightColors.onBackground,
+                        decoration: widget.isCompleted ? TextDecoration.lineThrough : null,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  // Overdue Badge next to title
+                  if (widget.isOverdue && !widget.isCompleted) ...[
+                    SizedBox(width: AppSpacing.xs),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xs,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: LightColors.errorContainer,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.schedule,
+                            size: 12,
+                            color: LightColors.error,
+                          ),
+                          SizedBox(width: 2),
+                          Text(
+                            TextStrings.overdue,
+                            style: TextStyle(
+                              fontFamily: 'Instrument Sans',
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: LightColors.error,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
               ),
               SizedBox(height: AppSpacing.xs),
               Text(
@@ -242,23 +285,6 @@ class _TaskCardState extends State<TaskCard> {
                       color: LightColors.onSurfaceVariant,
                     ),
                   ),
-
-                  // Overdue Indicator
-                  if (widget.isOverdue && !widget.isCompleted) ...[
-                    SizedBox(width: AppSpacing.sm),
-                    Icon(
-                      Icons.schedule,
-                      size: 14,
-                      color: LightColors.error,
-                    ),
-                    SizedBox(width: AppSpacing.xs),
-                    Text(
-                      TextStrings.overdue,
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: LightColors.error,
-                      ),
-                    ),
-                  ],
 
                   SizedBox(width: AppSpacing.sm),
 

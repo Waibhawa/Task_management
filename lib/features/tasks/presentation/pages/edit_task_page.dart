@@ -10,6 +10,7 @@ import 'package:taskmanagement/features/tasks/presentation/bloc/task_bloc.dart';
 import 'package:taskmanagement/features/tasks/presentation/bloc/task_event.dart';
 import 'package:taskmanagement/features/tasks/presentation/bloc/task_state.dart';
 import 'package:taskmanagement/features/tasks/presentation/widgets/delete_confirmation_dialog.dart';
+import 'package:taskmanagement/features/tasks/presentation/widgets/task_action_snackbar.dart';
 
 class EditTaskPage extends StatefulWidget {
   final String taskId;
@@ -114,8 +115,13 @@ class _EditTaskPageState extends State<EditTaskPage> {
 
     context.read<TaskBloc>().add(UpdateTaskEvent(updatedTask));
 
-    setState(() => _showSuccessBanner = true);
-    Future.delayed(const Duration(seconds: 2), () {
+    // Show success snackbar
+    showTaskActionSnackbar(
+      context,
+      actionType: TaskActionType.edited,
+    );
+    
+    Future.delayed(const Duration(milliseconds: 500), () {
       if (mounted) {
         Navigator.pop(context);
       }

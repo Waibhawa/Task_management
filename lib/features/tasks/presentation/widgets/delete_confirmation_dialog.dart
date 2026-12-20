@@ -275,25 +275,30 @@ class _DeleteConfirmationDialogState extends State<DeleteConfirmationDialog> {
                   ),
                   borderRadius: BorderRadius.circular(DeleteDialogStyles.buttonBorderRadius),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.delete,
-                      size: DeleteDialogStyles.deleteIconSize,
-                      color: DeleteDialogStyles.deleteTextColor,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      TextStrings.deleteTask,
-                      style: const TextStyle(
-                        fontFamily: 'Instrument Sans',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.delete,
+                        size: DeleteDialogStyles.deleteIconSize,
                         color: DeleteDialogStyles.deleteTextColor,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 4),
+                      Text(
+                        TextStrings.deleteTask,
+                        style: const TextStyle(
+                          fontFamily: 'Instrument Sans',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: DeleteDialogStyles.deleteTextColor,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

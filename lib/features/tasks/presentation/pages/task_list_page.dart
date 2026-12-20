@@ -17,6 +17,7 @@ import 'package:taskmanagement/features/tasks/presentation/widgets/task_priority
 import 'package:taskmanagement/features/tasks/presentation/widgets/delete_confirmation_dialog.dart';
 import 'package:taskmanagement/features/tasks/presentation/widgets/task_shimmer_loader.dart';
 import 'package:taskmanagement/features/tasks/presentation/widgets/task_list_widgets.dart';
+import 'package:taskmanagement/features/tasks/presentation/widgets/task_action_snackbar.dart';
 
 enum TaskStatus { all, pending, completed }
 
@@ -98,8 +99,13 @@ class _TaskListPageState extends State<TaskListPage> {
     // Reload tasks from Bloc
     context.read<TaskBloc>().add(const LoadTasks());
     
-    // Wait a bit for the tasks to load
-    await Future.delayed(const Duration(milliseconds: 500));
+    // Wait until loading is complete by listening to the bloc state
+    final taskBloc = context.read<TaskBloc>();
+    
+    // Keep waiting while isLoading is true
+    while (taskBloc.state.isLoading) {
+      await Future.delayed(const Duration(milliseconds: 100));
+    }
   }
 
   void _onTaskDropped(String taskId) {
@@ -122,6 +128,15 @@ class _TaskListPageState extends State<TaskListPage> {
       task: task,
       onConfirm: () {
         context.read<TaskBloc>().add(DeleteTaskEvent(taskId));
+        
+        // Show success snackbar
+        showTaskActionSnackbar(
+          context,
+          actionType: TaskActionType.deleted,
+        );
+        
+        // Close dialog
+        Navigator.pop(context);
       },
     );
   }

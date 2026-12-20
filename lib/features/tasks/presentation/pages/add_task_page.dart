@@ -10,6 +10,7 @@ import 'package:taskmanagement/features/tasks/domain/entities/task.dart';
 import 'package:taskmanagement/features/tasks/presentation/bloc/task_bloc.dart';
 import 'package:taskmanagement/features/tasks/presentation/bloc/task_event.dart';
 import 'package:taskmanagement/features/tasks/presentation/bloc/task_state.dart';
+import 'package:taskmanagement/features/tasks/presentation/widgets/task_action_snackbar.dart';
 
 /// Add Task Page
 /// Full-screen form for creating new tasks with validation, priority selection,
@@ -110,33 +111,19 @@ class _AddTaskPageState extends State<AddTaskPage> {
       return;
     }
 
-    // Show validation banner
-    context.read<TaskBloc>().add(
-          ValidateAddTaskFormEvent(
-            title: titleController.text,
-            description: descriptionController.text,
-            priority: selectedPriority,
-            dueDate: selectedDate!,
-          ),
-        );
+    // Create task immediately after validation
+    final newTask = Task(
+      id: const Uuid().v4(),
+      title: titleController.text.trim(),
+      description: descriptionController.text.trim(),
+      priority: selectedPriority,
+      status: TaskStatusEntity.pending,
+      dueDate: selectedDate!,
+      createdAt: DateTime.now(),
+      completedAt: null,
+    );
 
-    // Create task after a short delay to show banner
-    Future.delayed(const Duration(milliseconds: 500), () {
-      if (!mounted) return;
-
-      final newTask = Task(
-        id: const Uuid().v4(),
-        title: titleController.text.trim(),
-        description: descriptionController.text.trim(),
-        priority: selectedPriority,
-        status: TaskStatusEntity.pending,
-        dueDate: selectedDate!,
-        createdAt: DateTime.now(),
-        completedAt: null,
-      );
-
-      context.read<TaskBloc>().add(AddTaskEvent(newTask));
-    });
+    context.read<TaskBloc>().add(AddTaskEvent(newTask));
   }
 
   /// Show error message
@@ -164,12 +151,9 @@ class _AddTaskPageState extends State<AddTaskPage> {
           // Handle successful task creation
           if (state.tasks.isNotEmpty && formSubmitted) {
             formSubmitted = false;
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Task created successfully!'),
-                backgroundColor: LightColors.success,
-                duration: Duration(seconds: 2),
-              ),
+            showTaskActionSnackbar(
+              context,
+              actionType: TaskActionType.created,
             );
             // Pop to previous screen
             Future.delayed(const Duration(milliseconds: 500), () {
@@ -188,16 +172,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
               children: [
                 // Header
                 _buildHeader(context),
-
-                // Validation Banner (shown after form validation)
-                BlocBuilder<TaskBloc, TaskState>(
-                  builder: (context, state) {
-                    if (state.formState.showValidationBanner) {
-                      return _buildValidationBanner();
-                    }
-                    return const SizedBox.shrink();
-                  },
-                ),
 
                 // Form Card
                 _buildFormCard(),
@@ -274,43 +248,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
   }
 
   /// Build validation success banner
-  Widget _buildValidationBanner() {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
-        ),
-        decoration: BoxDecoration(
-          color: LightColors.successContainer,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.check_circle,
-              size: 20,
-              color: LightColors.onSuccessContainer,
-            ),
-            SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Text(
-                'Task validated and ready to save!',
-                style: AppTextStyles.labelMedium.copyWith(
-                  color: LightColors.onSuccessContainer,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   /// Build form card with all fields
   Widget _buildFormCard() {
     return Padding(
