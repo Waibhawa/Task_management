@@ -322,8 +322,8 @@ Future<bool?> showDeleteConfirmationDialog(
     builder: (context) => DeleteConfirmationDialog(
       task: task,
       onConfirm: () {
-        Navigator.pop(context, true);
         onConfirm();
+        Navigator.pop(context, true);
       },
       onCancel: () => Navigator.pop(context, false),
     ),

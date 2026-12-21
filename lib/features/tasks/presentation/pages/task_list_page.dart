@@ -134,9 +134,6 @@ class _TaskListPageState extends State<TaskListPage> {
           context,
           actionType: TaskActionType.deleted,
         );
-        
-        // Close dialog
-        Navigator.pop(context);
       },
     );
   }
@@ -189,9 +186,42 @@ class _TaskListPageState extends State<TaskListPage> {
                 },
               ),
 
-              // 2. Task Statistics Strip
+              // 2. Task Statistics Strip (inline to allow drag detection)
               const SizedBox(height: 16),
-              _buildStatisticsStrip(context),
+              BlocBuilder<TaskBloc, TaskState>(
+                builder: (context, state) {
+                  final stats = state.statistics;
+                  final completedColor = AppColors.getPrimaryColor(context);
+
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        StatCard(
+                          label: TextStrings.total,
+                          value: stats.totalTasks.toString(),
+                          valueColor: AppColors.getOnBackgroundColor(context),
+                        ),
+                        const SizedBox(width: 12),
+                        StatCard(
+                          label: TextStrings.pending,
+                          value: stats.pendingTasks.toString(),
+                          valueColor: AppColors.getOnBackgroundColor(context),
+                        ),
+                        const SizedBox(width: 12),
+                        CompletedStatCard(
+                          label: 'Completed',
+                          value: stats.completedTasks.toString(),
+                          valueColor: completedColor,
+                          isDragging: _isDragging,
+                          onTaskDropped: _onTaskDropped,
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
 
               // ===== SCROLLABLE CONTENT AREA (CARDS DRAGGABLE) =====
               Expanded(
@@ -236,45 +266,6 @@ class _TaskListPageState extends State<TaskListPage> {
           onAddTaskPressed: _onAddTaskPressed,
         ),
       ),
-    );
-  }
-
-  /// Build Task Statistics Strip (3 columns: Total, Pending, Completed)
-  /// Uses StatCard and CompletedStatCard widgets
-  Widget _buildStatisticsStrip(BuildContext context) {
-    return BlocBuilder<TaskBloc, TaskState>(
-      builder: (context, state) {
-        final stats = state.statistics;
-        final completedColor = AppColors.getPrimaryColor(context);
-
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              StatCard(
-                label: TextStrings.total,
-                value: stats.totalTasks.toString(),
-                valueColor: AppColors.getOnBackgroundColor(context),
-              ),
-              const SizedBox(width: 12),
-              StatCard(
-                label: TextStrings.pending,
-                value: stats.pendingTasks.toString(),
-                valueColor: AppColors.getOnBackgroundColor(context),
-              ),
-              const SizedBox(width: 12),
-              CompletedStatCard(
-                label: 'Completed',
-                value: stats.completedTasks.toString(),
-                valueColor: completedColor,
-                isDragging: _isDragging,
-                onTaskDropped: _onTaskDropped,
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 

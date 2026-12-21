@@ -15,7 +15,7 @@ class TaskCard extends StatefulWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final Function(bool) onToggleComplete;
-  final Function(bool) onDragStateChanged;
+  final Function(bool)? onDragStateChanged;
   final VoidCallback? onTap;
 
   const TaskCard({
@@ -30,7 +30,7 @@ class TaskCard extends StatefulWidget {
     required this.onEdit,
     required this.onDelete,
     required this.onToggleComplete,
-    required this.onDragStateChanged,
+    this.onDragStateChanged,
     this.onTap,
   }) : super(key: key);
 
@@ -58,10 +58,13 @@ class _TaskCardState extends State<TaskCard> {
     return LongPressDraggable<String>(
       data: widget.taskId,
       onDragStarted: () {
-        widget.onDragStateChanged(true);
+        widget.onDragStateChanged?.call(true);
+      },
+      onDragEnd: (details) {
+        widget.onDragStateChanged?.call(false);
       },
       onDraggableCanceled: (velocity, offset) {
-        widget.onDragStateChanged(false);
+        widget.onDragStateChanged?.call(false);
       },
       feedback: Material(
         child: Opacity(

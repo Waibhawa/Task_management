@@ -21,31 +21,16 @@ import 'package:taskmanagement/core/theme/theme_event.dart';
 // Mock Repository
 class MockTaskRepository extends Mock implements TaskRepository {}
 
-// Mock Use Cases - these need to be callable with proper return types
-class MockGetTasks extends Mock implements GetTasks {
-  @override
-  Future<Either<Failure, List<Task>>> call() async => Right(const []);
-}
+// Mock Use Cases - implement as proper Mock subclasses
+class MockGetTasks extends Mock implements GetTasks {}
 
-class MockAddTask extends Mock implements AddTask {
-  @override
-  Future<Either<Failure, void>> call(Task task) async => const Right(null);
-}
+class MockAddTask extends Mock implements AddTask {}
 
-class MockUpdateTask extends Mock implements UpdateTask {
-  @override
-  Future<Either<Failure, void>> call(Task task) async => const Right(null);
-}
+class MockUpdateTask extends Mock implements UpdateTask {}
 
-class MockDeleteTask extends Mock implements DeleteTask {
-  @override
-  Future<Either<Failure, void>> call(String taskId) async => const Right(null);
-}
+class MockDeleteTask extends Mock implements DeleteTask {}
 
-class MockToggleTaskStatus extends Mock implements ToggleTaskStatus {
-  @override
-  Future<Either<Failure, Task>> call(String taskId) async => Left(UnknownFailure(message: 'Not mocked'));
-}
+class MockToggleTaskStatus extends Mock implements ToggleTaskStatus {}
 
 // Mock Data Source
 class MockTaskLocalDataSource extends Mock implements TaskLocalDataSource {}

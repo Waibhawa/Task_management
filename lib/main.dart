@@ -8,6 +8,7 @@ import 'package:taskmanagement/core/theme/theme_bloc.dart';
 import 'package:taskmanagement/core/theme/theme_state.dart';
 import 'package:taskmanagement/features/tasks/presentation/bloc/task_bloc.dart';
 import 'package:taskmanagement/features/tasks/presentation/bloc/task_event.dart';
+import 'package:taskmanagement/features/tasks/presentation/pages/splash_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -85,9 +86,9 @@ class MyApp extends StatelessWidget {
             // Use dynamic theme mode from ThemeBloc
             themeMode: themeState.themeMode,
 
-            // Navigation
+            // Navigation - Show splash screen immediately as home
+            home: const SplashScreen(),
             onGenerateRoute: AppRouter.generateRoute,
-            initialRoute: AppRouter.splash,
           );
         },
       ),

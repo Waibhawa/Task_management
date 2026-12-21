@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:taskmanagement/core/constants/app_constants.dart';
@@ -11,10 +10,10 @@ import 'package:taskmanagement/features/tasks/presentation/bloc/task_bloc.dart';
 import 'package:taskmanagement/features/tasks/presentation/bloc/task_event.dart';
 import 'package:taskmanagement/features/tasks/presentation/bloc/task_state.dart';
 import 'package:taskmanagement/features/tasks/presentation/widgets/task_action_snackbar.dart';
+import 'package:taskmanagement/features/tasks/presentation/widgets/task_form.dart';
 
 /// Add Task Page
-/// Full-screen form for creating new tasks with validation, priority selection,
-/// due date picker, and success/error feedback.
+/// Full-screen form for creating new tasks using the reusable TaskForm widget
 class AddTaskPage extends StatefulWidget {
   const AddTaskPage({super.key});
 
@@ -23,116 +22,116 @@ class AddTaskPage extends StatefulWidget {
 }
 
 class _AddTaskPageState extends State<AddTaskPage> {
-  // Form controllers
-  late TextEditingController titleController;
-  late TextEditingController descriptionController;
-  late TextEditingController dateController;
-
-  // Form state
-  TaskPriorityEntity selectedPriority = TaskPriorityEntity.medium;
-  DateTime? selectedDate;
-  bool formSubmitted = false;
+  bool _isSubmitting = false;
+  bool _formSubmitted = false;
 
   @override
   void initState() {
     super.initState();
-    titleController = TextEditingController();
-    descriptionController = TextEditingController();
-    dateController = TextEditingController();
-
     // Reset form on page open
     context.read<TaskBloc>().add(const ResetAddTaskFormEvent());
   }
 
-  @override
-  void dispose() {
-    titleController.dispose();
-    descriptionController.dispose();
-    dateController.dispose();
-    super.dispose();
-  }
-
-  /// Format date for display
-  String _formatDateForDisplay(DateTime date) {
-    return DateFormat('MM/dd/yyyy').format(date);
-  }
-
-  /// Set quick date (Today, Tomorrow, Next week)
-  void _setQuickDate(Duration duration) {
-    final newDate = DateTime.now().add(duration);
-    selectedDate = DateTime(newDate.year, newDate.month, newDate.day);
-    dateController.text = _formatDateForDisplay(selectedDate!);
-    formSubmitted = false; // Clear any validation errors
-  }
-
-  /// Pick date from calendar
-  Future<void> _pickDate() async {
-    final pickedDate = await showDatePicker(
-      context: context,
-      initialDate: selectedDate ?? DateTime.now().add(const Duration(days: 1)),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: LightColors.primary,
-              onPrimary: LightColors.onPrimary,
-              surface: LightColors.background,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (pickedDate != null) {
-      setState(() {
-        selectedDate = pickedDate;
-        dateController.text = _formatDateForDisplay(pickedDate);
-      });
-    }
-  }
-
-  /// Validate and submit form
-  void _submitForm() {
+  /// Submit form and create task
+  void _submitForm(String title, String description, TaskPriorityEntity priority, DateTime dueDate) {
     setState(() {
-      formSubmitted = true;
+      _isSubmitting = true;
+      _formSubmitted = true;
     });
 
-    // Validate
-    if (titleController.text.trim().isEmpty) {
-      _showError('Please enter a task title.');
-      return;
-    }
-
-    if (selectedDate == null) {
-      _showError('Please select a due date.');
-      return;
-    }
-
-    // Create task immediately after validation
+    // Create new task
     final newTask = Task(
       id: const Uuid().v4(),
-      title: titleController.text.trim(),
-      description: descriptionController.text.trim(),
-      priority: selectedPriority,
+      title: title.trim(),
+      description: description.trim(),
+      priority: priority,
       status: TaskStatusEntity.pending,
-      dueDate: selectedDate!,
+      dueDate: dueDate,
       createdAt: DateTime.now(),
       completedAt: null,
     );
 
+    // Add task via Bloc
     context.read<TaskBloc>().add(AddTaskEvent(newTask));
   }
 
-  /// Show error message
+  /// Show error message using custom snackbar
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
-        backgroundColor: LightColors.error,
+        content: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E293B),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.start,
+            children: [
+              // Error icon badge
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFDAD6),
+                  shape: BoxShape.circle,
+                ),
+                child: const Center(
+                  child: Icon(
+                    Icons.error,
+                    size: 18,
+                    color: Color(0xFF93000A),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Validation Error',
+                      style: TextStyle(
+                        fontFamily: 'Instrument Sans',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        height: 20 / 14,
+                        letterSpacing: 0.1,
+                        color: Color(0xFFF1F5F9),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      message,
+                      style: const TextStyle(
+                        fontFamily: 'Instrument Sans',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                        height: 16 / 12,
+                        letterSpacing: 0.1,
+                        color: Color(0xFFC3C0FF),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        margin: const EdgeInsets.all(16),
+        padding: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
       ),
     );
   }
@@ -149,12 +148,15 @@ class _AddTaskPageState extends State<AddTaskPage> {
       body: BlocListener<TaskBloc, TaskState>(
         listener: (context, state) {
           // Handle successful task creation
-          if (state.tasks.isNotEmpty && formSubmitted) {
-            formSubmitted = false;
+          if (_formSubmitted && state.tasks.isNotEmpty && _isSubmitting) {
+            _isSubmitting = false;
+            _formSubmitted = false;
+            
             showTaskActionSnackbar(
               context,
               actionType: TaskActionType.created,
             );
+            
             // Pop to previous screen
             Future.delayed(const Duration(milliseconds: 500), () {
               if (mounted) Navigator.pop(context);
@@ -163,6 +165,9 @@ class _AddTaskPageState extends State<AddTaskPage> {
 
           // Handle errors
           if (state.errorMessage != null) {
+            setState(() {
+              _isSubmitting = false;
+            });
             _showError(state.errorMessage!);
           }
         },
@@ -173,7 +178,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 // Header
                 _buildHeader(context),
 
-                // Form Card
+                // Form Card with TaskForm Widget
                 _buildFormCard(),
 
                 // Bottom padding
@@ -247,8 +252,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
     );
   }
 
-  /// Build validation success banner
-  /// Build form card with all fields
+  /// Build form card with TaskForm widget
   Widget _buildFormCard() {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -262,473 +266,16 @@ class _AddTaskPageState extends State<AddTaskPage> {
           ),
         ),
         padding: EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Task Title Field
-            _buildTitleField(),
-
-            SizedBox(height: AppSpacing.lg),
-
-            // Description Field
-            _buildDescriptionField(),
-
-            SizedBox(height: AppSpacing.lg),
-
-            // Priority Selector
-            _buildPrioritySelector(),
-
-            SizedBox(height: AppSpacing.lg),
-
-            // Due Date Field
-            _buildDueDateField(),
-
-            SizedBox(height: AppSpacing.xl + AppSpacing.md),
-
-            // Action Buttons
-            _buildActionButtons(),
-          ],
+        child: TaskForm(
+          onSubmit: (title, description, priority, dueDate) {
+            // Form is validated and user clicked submit button
+            _submitForm(title, description, priority, dueDate);
+          },
+          onCancel: () => Navigator.pop(context),
+          submitButtonText: 'Create task',
+          isSubmitting: _isSubmitting,
         ),
       ),
-    );
-  }
-
-  /// Build task title input field
-  Widget _buildTitleField() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Label with required asterisk
-        RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: TextStrings.taskTitle,
-                style: AppTextStyles.labelLarge.copyWith(
-                  color: LightColors.onBackground,
-                ),
-              ),
-              TextSpan(
-                text: ' *',
-                style: AppTextStyles.labelLarge.copyWith(
-                  color: LightColors.error,
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        SizedBox(height: AppSpacing.sm),
-
-        // Input field
-        TextField(
-          controller: titleController,
-          maxLength: AppConstraints.maxTaskTitleLength,
-          decoration: InputDecoration(
-            hintText: 'e.g. Build offline Hive repository',
-            hintStyle: AppTextStyles.bodyMedium.copyWith(
-              color: LightColors.onSurfaceVariant,
-            ),
-            filled: true,
-            fillColor: LightColors.surfaceContainerLow,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              borderSide: const BorderSide(
-                color: LightColors.outlineVariant,
-                width: 1,
-              ),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              borderSide: const BorderSide(
-                color: LightColors.outlineVariant,
-                width: 1,
-              ),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              borderSide: const BorderSide(
-                color: LightColors.primary,
-                width: 1,
-              ),
-            ),
-            counterText: '',
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.md,
-            ),
-          ),
-          style: AppTextStyles.bodyMedium.copyWith(
-            color: LightColors.onBackground,
-          ),
-        ),
-
-        // Error message
-        if (formSubmitted && titleController.text.trim().isEmpty)
-          Padding(
-            padding: EdgeInsets.only(top: AppSpacing.sm),
-            child: Text(
-              'Please enter a task title.',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: LightColors.error,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  /// Build description input field
-  Widget _buildDescriptionField() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Label with optional tag
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              TextStrings.taskDescription,
-              style: AppTextStyles.labelLarge.copyWith(
-                color: LightColors.onBackground,
-              ),
-            ),
-            Text(
-              'Optional',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: LightColors.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-
-        SizedBox(height: AppSpacing.sm),
-
-        // Textarea
-        TextField(
-          controller: descriptionController,
-          maxLines: 3,
-          maxLength: AppConstraints.maxTaskDescriptionLength,
-          decoration: InputDecoration(
-            hintText: 'Add acceptance criteria, notes, or links...',
-            hintStyle: AppTextStyles.bodyMedium.copyWith(
-              color: LightColors.onSurfaceVariant,
-            ),
-            filled: true,
-            fillColor: LightColors.surfaceContainerLow,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              borderSide: const BorderSide(
-                color: LightColors.outlineVariant,
-                width: 1,
-              ),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              borderSide: const BorderSide(
-                color: LightColors.outlineVariant,
-                width: 1,
-              ),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              borderSide: const BorderSide(
-                color: LightColors.primary,
-                width: 1,
-              ),
-            ),
-            counterText: '',
-            contentPadding: EdgeInsets.all(AppSpacing.md),
-          ),
-          style: AppTextStyles.bodyMedium.copyWith(
-            color: LightColors.onBackground,
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Build priority selector (3 buttons)
-  Widget _buildPrioritySelector() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          TextStrings.taskPriority,
-          style: AppTextStyles.labelLarge.copyWith(
-            color: LightColors.onBackground,
-          ),
-        ),
-
-        SizedBox(height: AppSpacing.md),
-
-        // Priority buttons row
-        Row(
-          children: [
-            _buildPriorityButton(
-              label: TextStrings.priorityLow,
-              priority: TaskPriorityEntity.low,
-              color: PriorityColors.low,
-            ),
-            SizedBox(width: AppSpacing.md),
-            _buildPriorityButton(
-              label: TextStrings.priorityMedium,
-              priority: TaskPriorityEntity.medium,
-              color: PriorityColors.medium,
-            ),
-            SizedBox(width: AppSpacing.md),
-            _buildPriorityButton(
-              label: TextStrings.priorityHigh,
-              priority: TaskPriorityEntity.high,
-              color: PriorityColors.high,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// Build individual priority button
-  Widget _buildPriorityButton({
-    required String label,
-    required TaskPriorityEntity priority,
-    required Color color,
-  }) {
-    final isSelected = selectedPriority == priority;
-
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() {
-            selectedPriority = priority;
-          });
-        },
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.md,
-          ),
-          decoration: BoxDecoration(
-            color: isSelected ? LightColors.primaryContainer : LightColors.surfaceContainerLow,
-            border: Border.all(
-              color: isSelected ? LightColors.primary : LightColors.outlineVariant,
-              width: 1,
-            ),
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: AppTextStyles.labelMedium.copyWith(
-                color: isSelected ? LightColors.onPrimaryContainer : LightColors.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Build due date picker field
-  Widget _buildDueDateField() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Label with required asterisk
-        RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: TextStrings.taskDueDate,
-                style: AppTextStyles.labelLarge.copyWith(
-                  color: LightColors.onBackground,
-                ),
-              ),
-              TextSpan(
-                text: ' *',
-                style: AppTextStyles.labelLarge.copyWith(
-                  color: LightColors.error,
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        SizedBox(height: AppSpacing.sm),
-
-        // Date input field
-        GestureDetector(
-          onTap: _pickDate,
-          child: TextField(
-            controller: dateController,
-            enabled: false,
-            decoration: InputDecoration(
-              hintText: 'MM/DD/YYYY',
-              hintStyle: AppTextStyles.bodyMedium.copyWith(
-                color: LightColors.onSurfaceVariant,
-              ),
-              filled: true,
-              fillColor: LightColors.surfaceContainerLow,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(
-                  color: LightColors.outlineVariant,
-                  width: 1,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(
-                  color: LightColors.outlineVariant,
-                  width: 1,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(
-                  color: LightColors.primary,
-                  width: 1,
-                ),
-              ),
-              suffixIcon: const Icon(
-                Icons.calendar_today,
-                color: LightColors.onSurfaceVariant,
-                size: 18,
-              ),
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.md,
-              ),
-            ),
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: LightColors.onBackground,
-              fontFamily: 'Space Mono',
-            ),
-          ),
-        ),
-
-        // Quick pick chips
-        Padding(
-          padding: EdgeInsets.only(top: AppSpacing.sm),
-          child: Row(
-            children: [
-              _buildQuickDateChip(
-                label: 'Today',
-                onTap: () => _setQuickDate(Duration.zero),
-              ),
-              SizedBox(width: AppSpacing.sm),
-              _buildQuickDateChip(
-                label: 'Tomorrow',
-                onTap: () => _setQuickDate(const Duration(days: 1)),
-              ),
-              SizedBox(width: AppSpacing.sm),
-              _buildQuickDateChip(
-                label: 'Next week',
-                onTap: () => _setQuickDate(const Duration(days: 7)),
-              ),
-            ],
-          ),
-        ),
-
-        // Error message
-        if (formSubmitted && selectedDate == null)
-          Padding(
-            padding: EdgeInsets.only(top: AppSpacing.sm),
-            child: Text(
-              'Please select a due date.',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: LightColors.error,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  /// Build quick date chip (Today, Tomorrow, Next week)
-  Widget _buildQuickDateChip({
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.xs,
-        ),
-        decoration: BoxDecoration(
-          color: LightColors.surfaceContainer,
-          borderRadius: BorderRadius.circular(AppRadius.full),
-        ),
-        child: Text(
-          label,
-          style: AppTextStyles.labelMedium.copyWith(
-            color: LightColors.onSurfaceVariant,
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Build action buttons (Create & Cancel)
-  Widget _buildActionButtons() {
-    return Column(
-      children: [
-        // Create Task Button
-        GestureDetector(
-          onTap: _submitForm,
-          child: Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(
-              horizontal: AppSpacing.xl,
-              vertical: AppSpacing.md,
-            ),
-            decoration: BoxDecoration(
-              color: LightColors.primary,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            ),
-            child: Center(
-              child: Text(
-                'Create task',
-                style: AppTextStyles.labelLarge.copyWith(
-                  color: LightColors.onPrimary,
-                ),
-              ),
-            ),
-          ),
-        ),
-
-        SizedBox(height: AppSpacing.md),
-
-        // Cancel Button
-        GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(
-              horizontal: AppSpacing.xl,
-              vertical: AppSpacing.md,
-            ),
-            decoration: BoxDecoration(
-              color: LightColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(
-                color: LightColors.outlineVariant,
-                width: 1,
-              ),
-            ),
-            child: Center(
-              child: Text(
-                'Cancel',
-                style: AppTextStyles.labelLarge.copyWith(
-                  color: LightColors.onBackground,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

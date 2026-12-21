@@ -241,6 +241,7 @@ class CompletedStatCard extends StatelessWidget {
           onTaskDropped(details.data);
         },
         builder: (context, candidateData, rejectedData) {
+          // Show "Drop here" when dragging any card OR hovering over this target
           final isActive = isDragging || candidateData.isNotEmpty;
 
           return CustomPaint(

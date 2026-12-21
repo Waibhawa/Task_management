@@ -13,6 +13,7 @@ import 'package:taskmanagement/features/tasks/presentation/widgets/task_status_b
 import 'package:taskmanagement/features/tasks/presentation/widgets/task_priority_badge.dart';
 import 'package:taskmanagement/features/tasks/presentation/widgets/task_metadata_tile.dart';
 import 'package:taskmanagement/features/tasks/presentation/widgets/delete_confirmation_dialog.dart';
+import 'package:taskmanagement/features/tasks/presentation/pages/edit_task_page.dart';
 
 class TaskDetailPage extends StatefulWidget {
   final String taskId;
@@ -49,8 +50,12 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
   }
 
   void _onEditTask(Task task) {
-    // Navigate to edit page
-    Navigator.pop(context);
+    // Navigate to edit page with the task ID
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => EditTaskPage(taskId: task.id),
+      ),
+    );
   }
 
   void _onDeleteTask(Task task) {

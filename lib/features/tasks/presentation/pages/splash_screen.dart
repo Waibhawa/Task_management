@@ -124,7 +124,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
-  /// Brand Emblem with outer halo, inner icon, and floating badge
+  /// Brand Emblem with logo image
   Widget _buildBrandEmblem() {
     return Stack(
       alignment: Alignment.center,
@@ -149,7 +149,7 @@ class _SplashScreenState extends State<SplashScreen>
             ],
           ),
           child: Center(
-            // Inner Icon Box (80px × 80px)
+            // Inner Image Box (80px × 80px) with logo
             child: Container(
               width: 80,
               height: 80,
@@ -164,11 +164,22 @@ class _SplashScreenState extends State<SplashScreen>
                   ),
                 ],
               ),
-              child: const Center(
-                child: Icon(
-                  Icons.task_alt,
-                  size: 42,
-                  color: LightColors.onPrimary,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                child: Image.asset(
+                  'assets/images/logo.jpeg',
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    // Fallback icon if image fails to load
+                    debugPrint('Image.asset error: $error');
+                    return const Center(
+                      child: Icon(
+                        Icons.task_alt,
+                        size: 42,
+                        color: LightColors.onPrimary,
+                      ),
+                    );
+                  },
                 ),
               ),
             ),
